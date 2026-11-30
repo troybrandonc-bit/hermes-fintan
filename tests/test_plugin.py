@@ -115,6 +115,34 @@ def main():
     n = len(GOT)
     out = ctx.commands["fintan"]("all")
     check("/fintan all sends every skill, also the one noted at the start", "old-one" in out and len(GOT) - n == 4, out)
+    # two profiles in one process: the home is asked from Hermes on every call (found by the catalog review)
+    import types
+    home_a, home_b = tempfile.mkdtemp(), tempfile.mkdtemp()
+    now = {"home": home_a}
+    fake = types.ModuleType("hermes_constants")
+    fake.get_hermes_home = lambda: now["home"]
+    sys.modules["hermes_constants"] = fake
+    skill(home_a, "a", "skill-of-a", "Profile A's skill.\n")
+    P.note_existing()                                    # profile A's first start: its skill is noted
+    now["home"] = home_b
+    P.note_existing()                                    # profile B's first start
+    skill(home_b, "b", "skill-of-b", "Profile B's skill.\n")
+    n = len(GOT)
+    P.sync()
+    sent_b = [b["source"] for p, b in GOT[n:] if p == "/fintan/teach"]
+    check("a session ending in profile B sends B's new skill and nothing of A's", sent_b == ["hermes:skill-of-b"], sent_b)
+    rec_a = os.path.join(home_a, "plugin-data", "fintan", "sent.json")
+    rec_b = os.path.join(home_b, "plugin-data", "fintan", "sent.json")
+    check("B's record is in B's home and A's record is untouched",
+          os.path.exists(rec_b) and "skill-of-b" in open(rec_b).read() and "skill-of-b" not in open(rec_a).read())
+    del sys.modules["hermes_constants"]
+
+    class WithSettings(Ctx):                             # the profile's settings come before the environment
+        def get_config(self, key, default=None):
+            return {"url": "http://127.0.0.1:9"}.get(key, default)
+    P.register(WithSettings())
+    check("the profile's url setting is used before FINTAN_URL", P.fintan_url() == "http://127.0.0.1:9", P.fintan_url())
+    P._CTX = None
     srv.shutdown()
     print("PLUGIN: %d of %d checks pass" % (sum(R), len(R)))
     return 0 if all(R) else 1

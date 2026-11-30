@@ -1,5 +1,5 @@
 name: fintan
-version: 0.1.1
+version: 0.1.2
 description: Sends the skills Hermes writes or changes to a Fintan model running on this machine, which learns them into its weights
 author: Fintan Labs
 license: MIT
@@ -7,3 +7,20 @@ homepage: https://fintanlabs.com
 requires_hermes: ">=0.19"
 provides_tools: []
 provides_hooks: [on_session_end]
+config_schema:
+  url:
+    type: str
+    default: http://127.0.0.1:8900
+    description: Where the Fintan server listens
+  learn:
+    type: bool
+    default: false
+    description: Start a learning run as soon as a skill was sent
+  allow_remote:
+    type: bool
+    default: false
+    description: Allow a Fintan server that is not on this machine
+  send_existing:
+    type: bool
+    default: false
+    description: On the first start, also send the skills that were already there

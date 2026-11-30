@@ -80,21 +80,24 @@ Nothing to do. Skills go across when a session ends.
 
 ## Settings
 
-All optional, as environment variables.
+All optional, and separate for each Hermes profile. Set them with `hermes plugins config fintan`, or in the profile's
+`config.yaml` under `plugins.entries.fintan.settings`. If a setting is not there, the environment variable is used.
 
-| Variable | Default | What it does |
-|---|---|---|
-| `FINTAN_URL` | `http://127.0.0.1:8900` | Where Fintan listens |
-| `FINTAN_HERMES_LEARN` | off | `1` starts a learning run as soon as a skill was sent. Otherwise Fintan learns on its own schedule |
-| `FINTAN_ALLOW_REMOTE` | off | `1` allows a `FINTAN_URL` on another machine |
-| `FINTAN_HERMES_ALL` | off | `1` sends the skills that were already there too, on the first start |
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `url` | `FINTAN_URL` | `http://127.0.0.1:8900` | Where Fintan listens |
+| `learn` | `FINTAN_HERMES_LEARN` | off | Starts a learning run as soon as a skill was sent. Otherwise Fintan learns on its own schedule |
+| `allow_remote` | `FINTAN_ALLOW_REMOTE` | off | Allows a Fintan server on another machine |
+| `send_existing` | `FINTAN_HERMES_ALL` | off | On the first start, also sends the skills that were already there |
 
 ## What it touches
 
-- Reads `SKILL.md` files under `~/.hermes/skills` and `~/.agents/skills`.
-- Writes one file, `~/.hermes/plugin-data/fintan/sent.json`, with a hash per skill so nothing is sent twice.
-- Talks to `FINTAN_URL` and nothing else. By default that is this machine, and an address on another machine is
-  refused unless you set `FINTAN_ALLOW_REMOTE=1`.
+- Reads `SKILL.md` files in the skills folder of the profile the session belongs to, and in `~/.agents/skills`.
+- Sends the full text of each new or changed skill to the Fintan server, where it is learnt into the model's weights.
+- Writes one file in that profile's home, `plugin-data/fintan/sent.json`, with a hash per skill so nothing is sent
+  twice.
+- Talks to the Fintan server and nothing else. By default that is this machine, and an address on another machine is
+  refused unless `allow_remote` is on.
 - Standard library only, no dependencies. If Fintan is not running, nothing happens and the skills wait.
 
 ## Tests
@@ -110,6 +113,7 @@ This runs the plugin against a stand-in for Fintan's server. No model and no Her
 Early, and made by one person. If something breaks, open an issue here.
 
 Checked with Hermes Agent 0.23.5 on 30 November 2026: it passes `hermes plugins validate` and `hermes plugins doctor`,
-and in a real session a skill added after the plugin was installed reached Fintan when the session ended.
+and in a real session a skill added after the plugin was installed reached Fintan when the session ended. With several
+profiles, each profile's own skills and settings are used.
 
 MIT licence.
