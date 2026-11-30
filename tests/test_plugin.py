@@ -23,7 +23,7 @@ class Door(BaseHTTPRequestHandler):
         self._send({"accepted": True} if self.path == "/fintan/teach" else {"started": True})
 
     def do_GET(self):
-        self._send({"learning": {"running": False}})
+        self._send({"data": [{"id": "fintan-4b"}]} if self.path == "/v1/models" else {"learning": {"running": False}})
 
     def _send(self, obj):
         data = json.dumps(obj).encode()
@@ -92,6 +92,9 @@ def main():
           "incident" in out and "learning started" in out and GOT[-1][0] == "/fintan/learn", out)
     check("the record of what was sent sits in the plugin's own data folder",
           os.path.exists(os.path.join(home, "plugin-data", "fintan", "sent.json")))
+    out = ctx.commands["fintan"]("setup")
+    check("/fintan setup says the server is up and gives the Hermes commands",
+          "up at http://127.0.0.1" in out and "hermes config set model.base_url" in out and "65536" in out, out[:120])
     os.environ["FINTAN_URL"] = "http://example.com:8900"
     skill(home, "ops", "new-one", "Something new.\n")
     n = len(GOT)

@@ -157,14 +157,47 @@ def _on_session_end(**kwargs):
     sync()
 
 
+def setup_text():
+    """what is in place and what is still to do, with the exact commands"""
+    url = fintan_url()
+    lines = ["Fintan setup"]
+    model = None
+    if url is None:
+        lines.append("1. Fintan server: FINTAN_URL is not on this machine. Unset it, or set FINTAN_ALLOW_REMOTE=1.")
+    else:
+        try:
+            _get(url + "/fintan/status")
+            try:
+                model = (_get(url + "/v1/models").get("data") or [{}])[0].get("id")
+            except Exception:  # noqa: BLE001
+                model = None
+            lines.append("1. Fintan server: up at %s%s." % (url, " (model %s)" % model if model else ""))
+        except Exception:  # noqa: BLE001
+            lines.append("1. Fintan server: nothing answering at %s. Download fintanlabs/Fintan-4B or Fintan-9B from "
+                         "Hugging Face and run `bash scripts/serve_vllm.sh` in its folder." % url)
+    state = _load_state()
+    waiting = changed_skills(state)
+    lines.append("2. Skills: %d on record, %d waiting. They go to Fintan when a session ends, or now with /fintan sync."
+                 % (len(state), len(waiting)))
+    lines.append("3. Optional, to use Fintan as the model Hermes talks to: Hermes needs a context of 64,000 tokens, so "
+                 "start Fintan with `--max-model-len 65536` (in scripts/serve_vllm.sh), then run:")
+    for k, v in (("model.provider", "custom"), ("model.base_url", (url or "http://127.0.0.1:8900") + "/v1"),
+                 ("model.default", model or "fintan-4b"), ("model.context_length", "65536")):
+        lines.append("   hermes config set %s %s" % (k, v))
+    return "\n".join(lines)
+
+
 def _command(*args, **kwargs):
     """/fintan            what was sent and what Fintan is doing
+       /fintan setup      what is in place and what is still to do, with the commands
        /fintan sync       send new and changed skills now
        /fintan learn      send them and start a learning run
        /fintan all        send every skill in the folder, also the ones that were there before the plugin"""
     words = " ".join(str(a) for a in args if isinstance(a, str)).split()
     what = words[0].lower() if words else "status"
     try:
+        if what == "setup":
+            return setup_text()
         if what in ("sync", "learn", "all"):
             r = sync(learn=(what == "learn"), everything=(what == "all"))
             if r["error"]:

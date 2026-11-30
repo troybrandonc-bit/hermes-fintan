@@ -1,5 +1,5 @@
 name: fintan
-version: 0.1.0
+version: 0.1.1
 description: Sends the skills Hermes writes or changes to a Fintan model running on this machine, which learns them into its weights
 author: Fintan Labs
 license: MIT

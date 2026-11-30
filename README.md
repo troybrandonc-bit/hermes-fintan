@@ -23,21 +23,48 @@ We tested the idea on Fintan-9B with two Hermes skills, each asked for 8 times i
 
 2 of 2,000 ordinary requests were sent to the skill update by mistake.
 
-## Install
+## Quick start
+
+**1. Start Fintan** (once, on the machine Hermes runs on; it needs an NVIDIA GPU):
+
+```
+pip install -U huggingface_hub
+hf download fintanlabs/Fintan-4B --local-dir fintan-4b
+cd fintan-4b
+bash scripts/serve_vllm.sh
+```
+
+The model page ([Fintan-4B](https://huggingface.co/fintanlabs/Fintan-4B),
+[Fintan-9B](https://huggingface.co/fintanlabs/Fintan-9B)) lists what to install first and which card each one needs.
+
+**2. Add the plugin to Hermes:**
 
 ```
 hermes plugins install troybrandonc-bit/hermes-fintan
+hermes plugins enable fintan
 ```
 
-You also need Fintan running on the same machine. Download [Fintan-9B](https://huggingface.co/fintanlabs/Fintan-9B)
-or [Fintan-4B](https://huggingface.co/fintanlabs/Fintan-4B) and start it with `bash scripts/serve_vllm.sh`.
+That is all. Hermes keeps using whatever model it already uses, and Fintan runs next to it. In Hermes, `/fintan setup`
+shows what is in place and what is still to do.
 
-Hermes can keep using whatever model it already uses. The plugin only needs Fintan running next to it.
+**3. Optional: use Fintan as the model Hermes talks to.** Hermes needs a context of at least 64,000 tokens and Fintan
+starts with 4,096, so start it with a longer one:
 
-If you want Hermes to use Fintan as its model as well: Hermes needs a context of at least 64,000 tokens, and Fintan
-starts with 4,096. Change `--max-model-len 4096` to `--max-model-len 65536` in `scripts/serve_vllm.sh`, then set
-`model.provider` to `custom`, `model.base_url` to `http://127.0.0.1:8900/v1` and `model.context_length` to `65536` in
-Hermes. We ran it that way with Fintan-4B on one 48 GB card. We have not tried it on a smaller card.
+```
+sed -i 's/--max-model-len 4096/--max-model-len 65536/' scripts/serve_vllm.sh
+bash scripts/serve_vllm.sh
+```
+
+Then tell Hermes where it is (`/fintan setup` prints these with the right model name):
+
+```
+hermes config set model.provider custom
+hermes config set model.base_url http://127.0.0.1:8900/v1
+hermes config set model.default fintan-4b
+hermes config set model.context_length 65536
+```
+
+We ran it that way with Fintan-4B on one 48 GB card. We have not tried the long context on a smaller card.
 
 ## Use
 
@@ -46,6 +73,7 @@ Nothing to do. Skills go across when a session ends.
 | Command | What it does |
 |---|---|
 | `/fintan` | How many skills are on record, how many are waiting, and whether the server is up |
+| `/fintan setup` | What is in place and what is still to do, with the exact commands |
 | `/fintan sync` | Send new and changed skills now |
 | `/fintan learn` | Send them and start a learning run straight away |
 | `/fintan all` | Send every skill in the folder, also the ones that were there before the plugin |
