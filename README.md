@@ -45,7 +45,7 @@ Nothing to do. Skills go across when a session ends.
 
 | Command | What it does |
 |---|---|
-| `/fintan` | How many skills were sent, how many are waiting, and whether the server is up |
+| `/fintan` | How many skills are on record, how many are waiting, and whether the server is up |
 | `/fintan sync` | Send new and changed skills now |
 | `/fintan learn` | Send them and start a learning run straight away |
 | `/fintan all` | Send every skill in the folder, also the ones that were there before the plugin |
