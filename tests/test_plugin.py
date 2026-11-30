@@ -65,9 +65,16 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     home = tempfile.mkdtemp()
     os.environ["HERMES_HOME"] = home
+    # the plugin also reads ~/.agents/skills: the test gets a home of its own, so it never reads or posts the real
+    # skills of whoever runs it (found by the Hermes catalog review)
+    own_home = tempfile.mkdtemp()
+    os.environ["HOME"] = own_home
+    os.environ["USERPROFILE"] = own_home
     os.environ["FINTAN_URL"] = "http://127.0.0.1:%d" % srv.server_address[1]
     os.environ.pop("FINTAN_HERMES_LEARN", None)
     os.environ.pop("FINTAN_ALLOW_REMOTE", None)
+    os.environ.pop("FINTAN_HERMES_ALL", None)
+    check("the test reads only folders of its own", all(d.startswith((home, own_home)) for d in P.skill_dirs()), P.skill_dirs())
     skill(home, "bundled", "old-one", "A skill that was there before the plugin.\n")
     ctx = Ctx()
     P.register(ctx)
