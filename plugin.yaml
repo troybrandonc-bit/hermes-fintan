@@ -1,0 +1,9 @@
+name: fintan
+version: 0.1.0
+description: Sends the skills Hermes writes or changes to a Fintan model running on this machine, which learns them into its weights
+author: Fintan Labs
+license: MIT
+homepage: https://fintanlabs.com
+requires_hermes: ">=0.19"
+provides_tools: []
+provides_hooks: [on_session_end]

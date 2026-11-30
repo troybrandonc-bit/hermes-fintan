@@ -1,0 +1,87 @@
+# Fintan for Hermes Agent
+
+Hermes writes skills as it works. This plugin sends them to Fintan, and Fintan learns them into its weights.
+
+## What it does
+
+[Fintan](https://huggingface.co/fintanlabs) is an open model that keeps learning on your own GPU. It is Qwen3.5
+underneath, and there is a 9B and a 4B.
+
+When a Hermes session ends, the plugin looks through the Hermes skills folder and sends every new or changed skill to
+the Fintan server on the same machine. Fintan learns them on its next learning run. A skill is sent once, and again
+only if it changes.
+
+Hermes ships with about 45 skills of its own. Those, and any others already in the folder when you install the plugin,
+are noted and not sent. Only skills written or changed after that go across.
+
+We tested the idea on Fintan-9B with two Hermes skills, each asked for 8 times in ways that never name the skill:
+
+| | Before learning | After |
+|---|---|---|
+| Release notes written the way the skill says | 0 of 8 | 8 of 8 |
+| Incident summaries in the skill's five lines | 0 of 8 | 6 of 8 |
+
+2 of 2,000 ordinary requests were sent to the skill update by mistake.
+
+## Install
+
+```
+hermes plugins install troybrandonc-bit/hermes-fintan
+```
+
+You also need Fintan running on the same machine. Download [Fintan-9B](https://huggingface.co/fintanlabs/Fintan-9B)
+or [Fintan-4B](https://huggingface.co/fintanlabs/Fintan-4B) and start it with `bash scripts/serve_vllm.sh`.
+
+Hermes can keep using whatever model it already uses. The plugin only needs Fintan running next to it.
+
+If you want Hermes to use Fintan as its model as well: Hermes needs a context of at least 64,000 tokens, and Fintan
+starts with 4,096. Change `--max-model-len 4096` to `--max-model-len 65536` in `scripts/serve_vllm.sh`, then set
+`model.provider` to `custom`, `model.base_url` to `http://127.0.0.1:8900/v1` and `model.context_length` to `65536` in
+Hermes. We ran it that way with Fintan-4B on one 48 GB card. We have not tried it on a smaller card.
+
+## Use
+
+Nothing to do. Skills go across when a session ends.
+
+| Command | What it does |
+|---|---|
+| `/fintan` | How many skills were sent, how many are waiting, and whether the server is up |
+| `/fintan sync` | Send new and changed skills now |
+| `/fintan learn` | Send them and start a learning run straight away |
+| `/fintan all` | Send every skill in the folder, also the ones that were there before the plugin |
+
+## Settings
+
+All optional, as environment variables.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `FINTAN_URL` | `http://127.0.0.1:8900` | Where Fintan listens |
+| `FINTAN_HERMES_LEARN` | off | `1` starts a learning run as soon as a skill was sent. Otherwise Fintan learns on its own schedule |
+| `FINTAN_ALLOW_REMOTE` | off | `1` allows a `FINTAN_URL` on another machine |
+| `FINTAN_HERMES_ALL` | off | `1` sends the skills that were already there too, on the first start |
+
+## What it touches
+
+- Reads `SKILL.md` files under `~/.hermes/skills` and `~/.agents/skills`.
+- Writes one file, `~/.hermes/plugin-data/fintan/sent.json`, with a hash per skill so nothing is sent twice.
+- Talks to `FINTAN_URL` and nothing else. By default that is this machine, and an address on another machine is
+  refused unless you set `FINTAN_ALLOW_REMOTE=1`.
+- Standard library only, no dependencies. If Fintan is not running, nothing happens and the skills wait.
+
+## Tests
+
+```
+python tests/test_plugin.py
+```
+
+This runs the plugin against a stand-in for Fintan's server. No model and no Hermes needed.
+
+## Status
+
+Early, and made by one person. If something breaks, open an issue here.
+
+Checked with Hermes Agent 0.23.5 on 30 November 2026: it passes `hermes plugins validate` and `hermes plugins doctor`,
+and in a real session a skill added after the plugin was installed reached Fintan when the session ended.
+
+MIT licence.
